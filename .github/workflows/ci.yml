@@ -16,7 +16,15 @@ on:
 concurrency: CI-${{ github.ref }}
 
 jobs:
+  test-bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test bootstrap dependency handling
+        run: python3 -m unittest discover -s tests -v
+
   build-proton:
+    needs: test-bootstrap
     uses: mornedhels/workflow-center-public/.github/workflows/docker-build.yml@main
     with:
       image-name: enshrouded-server
@@ -27,6 +35,7 @@ jobs:
       CONTAINER_REGISTRY_PASSWORD: ${{ secrets.DOCKER_TOKEN }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKER_TOKEN }}
   build-wine-stable:
+    needs: test-bootstrap
     uses: mornedhels/workflow-center-public/.github/workflows/docker-build.yml@main
     with:
       image-name: enshrouded-server
@@ -37,6 +46,7 @@ jobs:
       CONTAINER_REGISTRY_PASSWORD: ${{ secrets.DOCKER_TOKEN }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKER_TOKEN }}
   build-wine-staging:
+    needs: test-bootstrap
     uses: mornedhels/workflow-center-public/.github/workflows/docker-build.yml@main
     with:
       image-name: enshrouded-server
