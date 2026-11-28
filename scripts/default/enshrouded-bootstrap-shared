@@ -29,8 +29,10 @@ initCrontab() {
   rm -f "$crontab"
 }
 
-prepareSteamA2sPythonLibrary() {
-  pip3 install python-a2s==1.4.2 --break-system-packages
+verifySteamA2sPythonLibrary() {
+  if ! python3 -c "import a2s"; then
+    fatal "Unable to import python-a2s - rebuild or pull an image with the player-query dependency installed"
+  fi
 }
 
 bootstrapHook() {
