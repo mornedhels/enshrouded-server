@@ -31,7 +31,7 @@ initCrontab() {
 
 verifySteamA2sPythonLibrary() {
   if ! python3 -c "import a2s"; then
-    fatal "Unable to import python-a2s - rebuild or pull an image with the player-query dependency installed"
+    fatal "Required dependency python-a2s could not be imported; aborting bootstrap"
   fi
 }
 
