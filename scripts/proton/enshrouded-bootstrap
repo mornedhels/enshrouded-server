@@ -7,7 +7,7 @@ main() {
   info "Running enshrouded-bootstrap"
   prepareEnshroudedAppFolders
   updateOrCreateEnshroudedServerConfig
-  prepareSteamA2sPythonLibrary
+  verifySteamA2sPythonLibrary
 
   # no proton bootstrap needed
 
