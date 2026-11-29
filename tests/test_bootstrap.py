@@ -7,8 +7,10 @@ Run from the repository root with:
 
 import os
 import pathlib
+import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -16,13 +18,14 @@ _REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 def _run_bootstrap(
-    variant: str, module_available: bool
+    variant: str, module_available: bool, *, bootstrap_hook: str = ""
 ) -> tuple[subprocess.CompletedProcess[str], str]:
     """Runs the real bootstrap with isolated filesystem and command fixtures.
 
     Args:
         variant: The runtime script to exercise, either proton or wine.
         module_available: Whether the fixture permits importing a2s.
+        bootstrap_hook: Optional shell command used to exercise command guards.
 
     Returns:
         The bootstrap process result and the external commands it invoked.
@@ -50,6 +53,8 @@ updateOrCreateEnshroudedServerConfig() { :; }
 initCrontab() { :; }
 bootstrapHook() { :; }
 """)
+            if bootstrap_hook:
+                stream.write(f"\nbootstrapHook() {{ {bootstrap_hook}; }}\n")
         modules = root / "modules"
         modules.mkdir()
         (modules / "a2s.py").write_text(
@@ -61,13 +66,36 @@ bootstrapHook() { :; }
         commands = root / "bin"
         commands.mkdir()
         trace = root / "commands.log"
-        for name in ("pip3", "supervisorctl", "winecfg", "wineboot", "wine"):
+        python_version = f"{sys.version_info.major}.{sys.version_info.minor}"
+        installer_guard = (
+            'printf "PACKAGE_INSTALL_ATTEMPT: %s\\n" "$0 $*" '
+            '>> "$COMMAND_TRACE"\nexit 42\n'
+        )
+        for name in (
+            "pip",
+            "pip3",
+            f"pip{python_version}",
+            "python",
+            "python3",
+            f"python{python_version}",
+            "supervisorctl",
+            "winecfg",
+            "wineboot",
+            "wine",
+        ):
             command = commands / name
-            command.write_text(
-                '#!/bin/sh\nprintf "%s\\n" "$0 $*" >> "$COMMAND_TRACE"\n'
-                + ("exit 42\n" if name == "pip3" else "exit 0\n"),
-                encoding="utf-8",
-            )
+            if name.startswith("pip"):
+                body = installer_guard
+            elif name.startswith("python"):
+                body = (
+                    'if [ "$1" = "-m" ] && [ "$2" = "pip" ]; then\n'
+                    + installer_guard
+                    + "fi\n"
+                    + f'exec {shlex.quote(sys.executable)} "$@"\n'
+                )
+            else:
+                body = 'printf "%s\\n" "$0 $*" >> "$COMMAND_TRACE"\n'
+            command.write_text("#!/bin/sh\n" + body, encoding="utf-8")
             command.chmod(0o755)
         home = root / "home"
         home.mkdir()
@@ -103,11 +131,33 @@ class BootstrapDependencyTests(unittest.TestCase):
                     variant, module_available=True
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertNotIn("pip3", commands)
+                self.assertNotIn("PACKAGE_INSTALL_ATTEMPT:", commands)
                 self.assertIn(
                     "supervisorctl start enshrouded-updater", commands
                 )
                 self.assertIn("Bootstrap complete", result.stdout)
+            python_version = (
+                f"{sys.version_info.major}.{sys.version_info.minor}"
+            )
+            installers = (
+                "pip",
+                "pip3",
+                f"pip{python_version}",
+                "python -m pip",
+                "python3 -m pip",
+                f"python{python_version} -m pip",
+            )
+            for installer in installers:
+                with self.subTest(variant=variant, installer=installer):
+                    _, commands = _run_bootstrap(
+                        variant,
+                        module_available=True,
+                        bootstrap_hook=(
+                            f"{installer} install --no-index --no-deps "
+                            "/nonexistent/bootstrap-test-package"
+                        ),
+                    )
+                    self.assertIn("PACKAGE_INSTALL_ATTEMPT:", commands)
 
     def test_unimportable_dependency_stops_bootstrap_before_updater(self):
         for variant in ("proton", "wine"):
@@ -119,7 +169,7 @@ class BootstrapDependencyTests(unittest.TestCase):
                 self.assertIn("python-a2s", result.stderr)
                 self.assertNotIn("supervisorctl", commands)
                 self.assertNotIn("Bootstrap complete", result.stdout)
-                self.assertNotIn("pip3", commands)
+                self.assertNotIn("PACKAGE_INSTALL_ATTEMPT:", commands)
 
 
 if __name__ == "__main__":
