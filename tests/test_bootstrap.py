@@ -18,7 +18,11 @@ _REPOSITORY_ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 def _run_bootstrap(
-    variant: str, module_available: bool, *, bootstrap_hook: str = ""
+    variant: str,
+    module_available: bool,
+    *,
+    bootstrap_hook: str = "",
+    settings: dict[str, str] | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], str]:
     """Runs the real bootstrap with isolated filesystem and command fixtures.
 
@@ -26,6 +30,7 @@ def _run_bootstrap(
         variant: The runtime script to exercise, either proton or wine.
         module_available: Whether the fixture permits importing a2s.
         bootstrap_hook: Optional shell command used to exercise command guards.
+        settings: Player-check settings to pass to the bootstrap.
 
     Returns:
         The bootstrap process result and the external commands it invoked.
@@ -100,12 +105,24 @@ bootstrapHook() { :; }
         home = root / "home"
         home.mkdir()
         environment = {
-            **os.environ,
+            **{
+                key: value
+                for key, value in os.environ.items()
+                if key
+                not in (
+                    "UPDATE_CHECK_PLAYERS",
+                    "RESTART_CHECK_PLAYERS",
+                    "RESTART_CRON",
+                    "STEAM_API_PUBLIC_IP",
+                    "STEAM_API_KEY",
+                )
+            },
             "HOME": str(home),
             "PATH": os.pathsep.join((str(commands), os.environ["PATH"])),
             "PYTHONPATH": str(modules),
             "PYTHONNOUSERSITE": "1",
             "COMMAND_TRACE": str(trace),
+            **(settings or {}),
         }
         result = subprocess.run(
             ["bash", str(scripts / "enshrouded-bootstrap")],
@@ -128,7 +145,9 @@ class BootstrapDependencyTests(unittest.TestCase):
         for variant in ("proton", "wine"):
             with self.subTest(variant=variant):
                 result, commands = _run_bootstrap(
-                    variant, module_available=True
+                    variant,
+                    module_available=True,
+                    settings={"UPDATE_CHECK_PLAYERS": "true"},
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertNotIn("PACKAGE_INSTALL_ATTEMPT:", commands)
@@ -152,6 +171,7 @@ class BootstrapDependencyTests(unittest.TestCase):
                     _, commands = _run_bootstrap(
                         variant,
                         module_available=True,
+                        settings={"UPDATE_CHECK_PLAYERS": "true"},
                         bootstrap_hook=(
                             f"{installer} install --no-index --no-deps "
                             "/nonexistent/bootstrap-test-package"
@@ -159,17 +179,52 @@ class BootstrapDependencyTests(unittest.TestCase):
                     )
                     self.assertIn("PACKAGE_INSTALL_ATTEMPT:", commands)
 
-    def test_unimportable_dependency_stops_bootstrap_before_updater(self):
+    def test_missing_dependency_allows_bootstrap_without_player_checks(self):
+        configurations = (
+            {},
+            {"UPDATE_CHECK_PLAYERS": "false", "RESTART_CHECK_PLAYERS": "false"},
+            {"STEAM_API_PUBLIC_IP": "192.0.2.1"},
+            {"STEAM_API_KEY": "test-key"},
+            {"RESTART_CRON": "0 4 * * *", "RESTART_CHECK_PLAYERS": "false"},
+        )
         for variant in ("proton", "wine"):
-            with self.subTest(variant=variant):
-                result, commands = _run_bootstrap(
-                    variant, module_available=False
-                )
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn("python-a2s", result.stderr)
-                self.assertNotIn("supervisorctl", commands)
-                self.assertNotIn("Bootstrap complete", result.stdout)
-                self.assertNotIn("PACKAGE_INSTALL_ATTEMPT:", commands)
+            for settings in configurations:
+                with self.subTest(variant=variant, settings=settings):
+                    result, commands = _run_bootstrap(
+                        variant, module_available=False, settings=settings
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn(
+                        "supervisorctl start enshrouded-updater", commands
+                    )
+                    self.assertIn("Bootstrap complete", result.stdout)
+                    self.assertNotIn("python-a2s", result.stderr)
+                    self.assertNotIn("PACKAGE_INSTALL_ATTEMPT:", commands)
+
+    def test_unimportable_dependency_stops_player_aware_bootstrap(self):
+        configurations = (
+            {"UPDATE_CHECK_PLAYERS": "true"},
+            {"RESTART_CHECK_PLAYERS": "true"},
+            {"RESTART_CRON": "0 4 * * *"},
+            {"RESTART_CRON": "0 4 * * *", "RESTART_CHECK_PLAYERS": "true"},
+            {
+                "UPDATE_CHECK_PLAYERS": "false",
+                "RESTART_CHECK_PLAYERS": "false",
+                "STEAM_API_PUBLIC_IP": "192.0.2.1",
+                "STEAM_API_KEY": "test-key",
+            },
+        )
+        for variant in ("proton", "wine"):
+            for settings in configurations:
+                with self.subTest(variant=variant, settings=settings):
+                    result, commands = _run_bootstrap(
+                        variant, module_available=False, settings=settings
+                    )
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("python-a2s", result.stderr)
+                    self.assertNotIn("supervisorctl", commands)
+                    self.assertNotIn("Bootstrap complete", result.stdout)
+                    self.assertNotIn("PACKAGE_INSTALL_ATTEMPT:", commands)
 
 
 if __name__ == "__main__":

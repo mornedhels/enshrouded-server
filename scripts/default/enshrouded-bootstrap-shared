@@ -30,8 +30,15 @@ initCrontab() {
 }
 
 verifySteamA2sPythonLibrary() {
-  if ! python3 -c "import a2s"; then
-    fatal "Required dependency python-a2s could not be imported; aborting bootstrap"
+  # Scheduled restarts check players unless explicitly disabled. The legacy
+  # Steam API settings also force player checks, regardless of the flags.
+  if [ "$UPDATE_CHECK_PLAYERS" != "false" ] ||
+    [ "$RESTART_CHECK_PLAYERS" == "true" ] ||
+    { [ -n "$RESTART_CRON" ] && [ "$RESTART_CHECK_PLAYERS" != "false" ]; } ||
+    { [ -n "$STEAM_API_PUBLIC_IP" ] && [ -n "$STEAM_API_KEY" ]; }; then
+    if ! python3 -c "import a2s"; then
+      fatal "Required dependency python-a2s could not be imported; aborting bootstrap"
+    fi
   fi
 }
 
