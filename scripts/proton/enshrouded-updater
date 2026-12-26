@@ -39,7 +39,7 @@ checkForUpdates() {
 
   latest_version=$(curl -sX GET "https://api.steamcmd.net/v1/info/$steam_app_id" | jq -r ".data.\"$steam_app_id\".depots.branches.$GAME_BRANCH.buildid")
 
-  if [ "$latest_version" == "null" ] || [ "$latest_version" == "-1" ]; then
+  if [ -z "$latest_version" ] || [ "$latest_version" == "null" ] || [ "$latest_version" == "-1" ]; then
     if [ "$current_version" == "0" ]; then
       warn "Unable to determine latest version of enshrouded server! No version currently installed, update server anyways"
       return 0
