@@ -37,7 +37,7 @@ checkForUpdates() {
     current_version="0"
   fi
 
-  latest_version=$(curl -sX GET "https://api.steamcmd.net/v1/info/$steam_app_id" | jq -r ".data.\"$steam_app_id\".depots.branches.$GAME_BRANCH.buildid")
+  latest_version=$(curl -fsS --retry 3 --retry-max-time 60 --max-time 30 "https://api.steamcmd.net/v1/info/$steam_app_id" | jq -r ".data.\"$steam_app_id\".depots.branches.$GAME_BRANCH.buildid")
 
   if [ -z "$latest_version" ] || [ "$latest_version" == "null" ] || [ "$latest_version" == "-1" ]; then
     if [ "$current_version" == "0" ]; then
