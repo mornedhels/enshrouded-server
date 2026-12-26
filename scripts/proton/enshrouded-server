@@ -29,11 +29,13 @@ runServer() {
   info "Running enshrouded-server"
   debug "Server config ServerName:$SERVER_NAME - ServerQueryPort:${SERVER_QUERYPORT:-15637}"
 
-  export WINEDEBUG=$WINEDEBUG
   export STEAM_COMPAT_CLIENT_INSTALL_PATH="/home/enshrouded/.steam/steam"
   export STEAM_COMPAT_DATA_PATH="$install_path/steamapps/compatdata/$steam_app_id"
-  export WINEPREFIX="${STEAM_COMPAT_DATA_PATH}/pfx"
-  export WINETRICKS="/usr/local/bin/winetricks"
+
+  # "runinprefix" expects an existing prefix, any other proton verb creates or upgrades it.
+  # "run" is not an option: it starts the server through steam.exe without console output.
+  info "Preparing proton prefix"
+  proton getcompatpath "$install_path" >/dev/null || warn "Failed to prepare proton prefix"
 
   chmod +x "$enshrouded_server"
   proton runinprefix "$enshrouded_server" &
