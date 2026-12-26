@@ -14,11 +14,12 @@ RUN dpkg --add-architecture i386 \
     && apt autoremove --purge && apt clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# install proton
+# install proton (without wine-mono and wine-gecko, the server uses neither .NET nor an embedded browser)
 RUN curl -sLOJ "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton${GE_PROTON_VERSION}/GE-Proton${GE_PROTON_VERSION}-x86_64.tar.gz" \
     && mkdir -p /tmp/proton \
     && tar -xzf GE-Proton*.tar.gz -C /tmp/proton --strip-components=1 \
     && rm GE-Proton*.* \
+    && rm -r /tmp/proton/files/share/wine/mono /tmp/proton/files/share/wine/gecko \
     && rm -f /etc/machine-id \
     && dbus-uuidgen --ensure=/etc/machine-id
 
