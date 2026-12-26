@@ -148,6 +148,54 @@ setCurrentVersion() {
   return 0
 }
 
+# Platform specific updaters can override this to enforce an update
+platformUpdateRequired() {
+  return 1
+}
+
+checkForUpdates() {
+  local current_version
+
+  if platformUpdateRequired; then
+    return 0
+  fi
+
+  if [ -f "$version_file_path" ]; then
+    current_version=$(cat "$version_file_path")
+  else
+    current_version="0"
+  fi
+
+  latest_version=$(curl -fsS --retry 3 --retry-max-time 60 --max-time 30 "https://api.steamcmd.net/v1/info/$steam_app_id" |
+    jq -r --arg app "$steam_app_id" --arg branch "$GAME_BRANCH" '.data[$app].depots.branches[$branch].buildid')
+
+  if [ -z "$latest_version" ] || [ "$latest_version" == "null" ] || [ "$latest_version" == "-1" ]; then
+    if [ "$current_version" == "0" ]; then
+      warn "Unable to determine latest version of enshrouded server! No version currently installed, update server anyways"
+      return 0
+    fi
+    warn "Unable to determine latest version of enshrouded server! No update will be performed"
+    return 1
+  fi
+
+  if [ "$current_version" != "$latest_version" ]; then
+    info "Enshrouded server needs to be updated"
+    return 0
+  else
+    info "Enshrouded server is already the latest version"
+    return 1
+  fi
+}
+
+# steamcmd silently ignores the branch and additional args if they are passed as a single argument
+runSteamcmdUpdate() {
+  local additional_args
+  read -ra additional_args <<<"$STEAMCMD_ARGS"
+
+  "$steamcmd_path" +@sSteamCmdForcePlatformType windows +force_install_dir "$install_path" +login anonymous \
+    +app_update "$steam_app_id" -beta "$GAME_BRANCH" "${additional_args[@]}" +quit
+}
+
 updatePreHook() {
   if [ -n "$UPDATE_PRE_HOOK" ]; then
     info "Running update pre hook: $UPDATE_PRE_HOOK"
