@@ -1,3 +1,16 @@
+FROM steamcmd/steamcmd:ubuntu-26@sha256:5183fd7175d4f12daa1192c95afac9990a13cc7f1afa5cf02df2f18bf17e5df7 AS builder
+
+# Install prerequisites
+RUN apt-get update \
+    && DEBIAN_FRONTEND="noninteractive" apt-get install -y --no-install-recommends \
+        python3 \
+        python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install the player-query dependency into a separate root, so the final image does not need pip
+RUN python3 -m pip install --no-cache-dir --break-system-packages --root /tmp/python-a2s python-a2s==1.4.2
+
+
 FROM steamcmd/steamcmd:ubuntu-26@sha256:5183fd7175d4f12daa1192c95afac9990a13cc7f1afa5cf02df2f18bf17e5df7
 LABEL maintainer="docker@mornedhels.de"
 
@@ -11,7 +24,6 @@ RUN apt-get update \
         jq \
         zip \
         python3 \
-        python3-pip \
     && apt autoremove --purge && apt clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
@@ -28,9 +40,9 @@ RUN dpkg --add-architecture i386 \
     && apt autoremove --purge -y && apt clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# Install the player-query dependency at build time, not during bootstrap.
-RUN python3 -m pip install --no-cache-dir --break-system-packages python-a2s==1.4.2 \
-    && python3 -c "import a2s"
+# Player-query dependency, the import verifies that the python versions of both stages match
+COPY --from=builder /tmp/python-a2s/usr/local /usr/local
+RUN python3 -c "import a2s"
 
 # Install winetricks (unused)
 RUN curl -o /tmp/winetricks https://raw.githubusercontent.com/Winetricks/winetricks/master/src/winetricks \
