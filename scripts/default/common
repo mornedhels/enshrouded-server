@@ -74,6 +74,23 @@ printline() {
   fi
 }
 
+# Applies a jq filter to the server config, keeps the config untouched if jq fails.
+# Writes in place (no mv), so permissions and bind mounted config files are preserved.
+# usage: updateServerConfig <setting name for logging> <jq args...>
+updateServerConfig() {
+  local setting config_file updated_config
+  setting="$1"
+  shift
+  config_file="$install_path/enshrouded_server.json"
+
+  if updated_config=$(jq "$@" "$config_file") && [[ -n "$updated_config" ]]; then
+    printf '%s\n' "$updated_config" >"$config_file"
+  else
+    warn "Failed to update $setting in enshrouded_server.json - keeping current value"
+    return 1
+  fi
+}
+
 checkLock() {
   local pidfile
   local predecessor_pid

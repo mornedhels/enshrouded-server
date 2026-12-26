@@ -67,47 +67,47 @@ EOF
 
   if [[ -n "$SERVER_NAME" ]]; then
     debug "updating name to $SERVER_NAME"
-    echo "$(jq --arg name "$SERVER_NAME" '.name = $name' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+    updateServerConfig "SERVER_NAME" --arg name "$SERVER_NAME" '.name = $name'
   fi
 
   if [[ -n "$SERVER_SAVE_DIR" ]]; then
     debug "updating saveDirectory to $SERVER_SAVE_DIR"
-    echo "$(jq --arg saveDirectory "$SERVER_SAVE_DIR" '.saveDirectory = $saveDirectory' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+    updateServerConfig "SERVER_SAVE_DIR" --arg saveDirectory "$SERVER_SAVE_DIR" '.saveDirectory = $saveDirectory'
   fi
 
   if [[ -n "$SERVER_LOG_DIR" ]]; then
     debug "updating logDirectory to $SERVER_LOG_DIR"
-    echo "$(jq --arg logDirectory "$SERVER_LOG_DIR" '.logDirectory = $logDirectory' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+    updateServerConfig "SERVER_LOG_DIR" --arg logDirectory "$SERVER_LOG_DIR" '.logDirectory = $logDirectory'
   fi
 
   if [[ -n "$SERVER_IP" ]]; then
     debug "updating ip to $SERVER_IP"
-    echo "$(jq --arg ip "$SERVER_IP" '.ip = $ip' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+    updateServerConfig "SERVER_IP" --arg ip "$SERVER_IP" '.ip = $ip'
   fi
 
   if [[ -n "$SERVER_QUERYPORT" ]]; then
     debug "updating queryPort to $SERVER_QUERYPORT"
-    echo "$(jq --argjson queryPort "$SERVER_QUERYPORT" '.queryPort = $queryPort' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+    updateServerConfig "SERVER_QUERYPORT" --argjson queryPort "$SERVER_QUERYPORT" '.queryPort = $queryPort'
   fi
 
   if [[ -n "$SERVER_SLOT_COUNT" ]]; then
     debug "updating slotCount to $SERVER_SLOT_COUNT"
-    echo "$(jq --argjson slotCount "$SERVER_SLOT_COUNT" '.slotCount = $slotCount' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+    updateServerConfig "SERVER_SLOT_COUNT" --argjson slotCount "$SERVER_SLOT_COUNT" '.slotCount = $slotCount'
   fi
 
   if [[ -n "$SERVER_VOICE_CHAT_MODE" ]]; then
     debug "updating voiceChatMode to $SERVER_VOICE_CHAT_MODE"
-    echo "$(jq --arg voiceChatMode "$SERVER_VOICE_CHAT_MODE" '.voiceChatMode = $voiceChatMode' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+    updateServerConfig "SERVER_VOICE_CHAT_MODE" --arg voiceChatMode "$SERVER_VOICE_CHAT_MODE" '.voiceChatMode = $voiceChatMode'
   fi
 
   if [[ -n "$SERVER_ENABLE_VOICE_CHAT" ]]; then
     debug "updating enableVoiceChat to $SERVER_ENABLE_VOICE_CHAT"
-    echo "$(jq --argjson enableVoiceChat "$SERVER_ENABLE_VOICE_CHAT" '.enableVoiceChat = $enableVoiceChat' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+    updateServerConfig "SERVER_ENABLE_VOICE_CHAT" --argjson enableVoiceChat "$SERVER_ENABLE_VOICE_CHAT" '.enableVoiceChat = $enableVoiceChat'
   fi
 
   if [[ -n "$SERVER_ENABLE_TEXT_CHAT" ]]; then
     debug "updating enableTextChat to $SERVER_ENABLE_TEXT_CHAT"
-    echo "$(jq --argjson enableTextChat "$SERVER_ENABLE_TEXT_CHAT" '.enableTextChat = $enableTextChat' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+    updateServerConfig "SERVER_ENABLE_TEXT_CHAT" --argjson enableTextChat "$SERVER_ENABLE_TEXT_CHAT" '.enableTextChat = $enableTextChat'
   fi
 
   updateServerTagsConfig
@@ -142,7 +142,7 @@ updateUserGroupConfig() {
   # check if userGroups array exists if not create empty array
   if ! jq -e 'has("userGroups")' ${install_path}/enshrouded_server.json >/dev/null; then
     debug "userGroups array does not exist, creating empty array"
-    echo "$(jq '.userGroups = []' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+    updateServerConfig "userGroups" '.userGroups = []'
   fi
 
   handleDeprecatedServerPassword
@@ -151,47 +151,47 @@ updateUserGroupConfig() {
   for group_index in $(seq 0 $group_count); do
     if ! jq -e --argjson group_index "$group_index" '.userGroups | has($group_index)' ${install_path}/enshrouded_server.json >/dev/null; then
       debug "group $group_index does not exist, creating default group"
-      echo "$(jq --argjson group_index "$group_index" '.userGroups += [{"name": "Default", "password": "", "canKickBan": false, "canAccessInventories": false, "canEditBase": false, "canExtendBase": false, "reservedSlots": 0}]' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+      updateServerConfig "userGroups" '.userGroups += [{"name": "Default", "password": "", "canKickBan": false, "canAccessInventories": false, "canEditBase": false, "canExtendBase": false, "reservedSlots": 0}]'
     fi
   done
 
   for i in $(compgen -A variable | grep -E "^SERVER_ROLE_[0-9]+_"); do
     group_index=$(echo $i | cut -d'_' -f3)
     group_param=$(echo $i | cut -d'_' -f4-)
-    group_value=$(eval echo \$$i)
+    group_value="${!i}"
 
     case $group_param in
       NAME)
         debug "updating group $group_index name to $group_value"
-        echo "$(jq --argjson group_index "$group_index" --arg name "$group_value" '.userGroups[$group_index].name = $name' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+        updateServerConfig "$i" --argjson group_index "$group_index" --arg name "$group_value" '.userGroups[$group_index].name = $name'
         ;;
       PASSWORD)
-        debug "updating group $group_index password to $group_value"
-        echo "$(jq --argjson group_index "$group_index" --arg password "$group_value" '.userGroups[$group_index].password = $password' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+        debug "updating group $group_index password"
+        updateServerConfig "$i" --argjson group_index "$group_index" --arg password "$group_value" '.userGroups[$group_index].password = $password'
         ;;
       CAN_KICK_BAN)
         debug "updating group $group_index canKickBan to $group_value"
-        echo "$(jq --argjson group_index "$group_index" --argjson canKickBan "$group_value" '.userGroups[$group_index].canKickBan = $canKickBan' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+        updateServerConfig "$i" --argjson group_index "$group_index" --argjson canKickBan "$group_value" '.userGroups[$group_index].canKickBan = $canKickBan'
         ;;
       CAN_ACCESS_INVENTORIES)
         debug "updating group $group_index canAccessInventories to $group_value"
-        echo "$(jq --argjson group_index "$group_index" --argjson canAccessInventories "$group_value" '.userGroups[$group_index].canAccessInventories = $canAccessInventories' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+        updateServerConfig "$i" --argjson group_index "$group_index" --argjson canAccessInventories "$group_value" '.userGroups[$group_index].canAccessInventories = $canAccessInventories'
         ;;
       CAN_EDIT_WORLD)
         debug "updating group $group_index canEditWorld to $group_value"
-        echo "$(jq --argjson group_index "$group_index" --argjson canEditWorld "$group_value" '.userGroups[$group_index].canEditWorld = $canEditWorld' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+        updateServerConfig "$i" --argjson group_index "$group_index" --argjson canEditWorld "$group_value" '.userGroups[$group_index].canEditWorld = $canEditWorld'
         ;;
       CAN_EDIT_BASE)
         debug "updating group $group_index canEditBase to $group_value"
-        echo "$(jq --argjson group_index "$group_index" --argjson canEditBase "$group_value" '.userGroups[$group_index].canEditBase = $canEditBase' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+        updateServerConfig "$i" --argjson group_index "$group_index" --argjson canEditBase "$group_value" '.userGroups[$group_index].canEditBase = $canEditBase'
         ;;
       CAN_EXTEND_BASE)
         debug "updating group $group_index canExtendBase to $group_value"
-        echo "$(jq --argjson group_index "$group_index" --argjson canExtendBase "$group_value" '.userGroups[$group_index].canExtendBase = $canExtendBase' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+        updateServerConfig "$i" --argjson group_index "$group_index" --argjson canExtendBase "$group_value" '.userGroups[$group_index].canExtendBase = $canExtendBase'
         ;;
       RESERVED_SLOTS)
         debug "updating group $group_index reservedSlots to $group_value"
-        echo "$(jq --argjson group_index "$group_index" --argjson reservedSlots "$group_value" '.userGroups[$group_index].reservedSlots = $reservedSlots' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+        updateServerConfig "$i" --argjson group_index "$group_index" --argjson reservedSlots "$group_value" '.userGroups[$group_index].reservedSlots = $reservedSlots'
         ;;
     esac
   done
@@ -205,7 +205,7 @@ handleDeprecatedServerPassword() {
     # check if group 0 exists if not create it
     if ! jq -e '.userGroups[0]' ${install_path}/enshrouded_server.json >/dev/null; then
       debug "default group (index: 0) does not exist, creating default group."
-      echo "$(jq --argjson group_index "$group_index" '.userGroups += [{"name": "Default", "password": "", "canKickBan": false, "canAccessInventories": false, "canEditBase": false, "canExtendBase": false, "reservedSlots": 0}]' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+      updateServerConfig "userGroups" '.userGroups += [{"name": "Default", "password": "", "canKickBan": false, "canAccessInventories": false, "canEditBase": false, "canExtendBase": false, "reservedSlots": 0}]'
     fi
 
     # check if group 0 name is "Default" if not return
@@ -214,8 +214,8 @@ handleDeprecatedServerPassword() {
       return
     fi
 
-    debug "updating default group (index: 0) password to $SERVER_PASSWORD"
-    echo "$(jq --arg password "$SERVER_PASSWORD" '.userGroups[0].password = $password' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+    debug "updating default group (index: 0) password"
+    updateServerConfig "SERVER_PASSWORD" --arg password "$SERVER_PASSWORD" '.userGroups[0].password = $password'
   fi
 }
 
@@ -223,7 +223,7 @@ updateGameSettingsConfig() {
   # Iterate over environment variables starting with SERVER_GS_
   for var_name in $(compgen -A variable | grep '^SERVER_GS_'); do
     local var_value
-    var_value=$(eval echo "\$$var_name")
+    var_value="${!var_name}"
 
     # Skip if the variable is not set or is empty
     if [[ -z "$var_value" ]]; then

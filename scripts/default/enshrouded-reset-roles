@@ -7,7 +7,7 @@ main() {
   supervisorctl stop enshrouded-server
 
   info "Reset enshrouded server roles"
-  echo "$(jq 'del(.userGroups)' ${install_path}/enshrouded_server.json)" > ${install_path}/enshrouded_server.json
+  updateServerConfig "userGroups" 'del(.userGroups)'
 
   info "Stop container for a clean start"
   kill -INT $(cat /var/run/supervisord.pid)
