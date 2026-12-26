@@ -21,43 +21,11 @@ downloadEnshrouded() {
   export STEAM_COMPAT_DATA_PATH="$install_path/steamapps/compatdata/$steam_app_id"
   export STEAM_DIR="/home/enshrouded/.steam/steam/"
 
-  $steamcmd_path +@sSteamCmdForcePlatformType windows +force_install_dir "$install_path" +login anonymous +app_update $steam_app_id "$GAME_BRANCH $STEAMCMD_ARGS" +quit
+  runSteamcmdUpdate
 }
 
-checkForUpdates() {
-  local current_version
-
-  if checkProtonFilesAvailable; then
-    return 0
-  fi
-
-  if [ -f "$version_file_path" ]; then
-    current_version=$(cat "$version_file_path")
-  else
-    current_version="0"
-  fi
-
-  latest_version=$(curl -fsS --retry 3 --retry-max-time 60 --max-time 30 "https://api.steamcmd.net/v1/info/$steam_app_id" | jq -r ".data.\"$steam_app_id\".depots.branches.$GAME_BRANCH.buildid")
-
-  if [ -z "$latest_version" ] || [ "$latest_version" == "null" ] || [ "$latest_version" == "-1" ]; then
-    if [ "$current_version" == "0" ]; then
-      warn "Unable to determine latest version of enshrouded server! No version currently installed, update server anyways"
-      return 0
-    fi
-    warn "Unable to determine latest version of enshrouded server! No update will be performed"
-    return 1
-  fi
-
-  if [ "$current_version" != "$latest_version" ]; then
-    info "Enshrouded server needs to be updated"
-    return 0
-  else
-    info "Enshrouded server is already the latest version"
-    return 1
-  fi
-}
-
-checkProtonFilesAvailable() {
+# Overrides the default in enshrouded-updater-shared
+platformUpdateRequired() {
   if [ ! -d "$install_path/steamapps/compatdata/$steam_app_id" ]; then
     warn "Proton files are not available! Performing Enshrouded update to generate proton files"
     return 0
