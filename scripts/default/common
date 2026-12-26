@@ -1,6 +1,7 @@
 #!/bin/bash
 install_path=/opt/enshrouded/server
 version_file_path=/opt/enshrouded/current_version
+force_update_file_path=/opt/enshrouded/force_update
 steamcmd_path=/usr/bin/steamcmd
 steam_app_id=2278520
 enshrouded_binary_path=enshrouded_server.exe
@@ -86,28 +87,20 @@ checkLock() {
     if kill -USR1 "$predecessor_pid" &>/dev/null; then
       fatal "Process with PID $predecessor_pid already running - exiting"
     else
-      info "Removing stale PID file and starting run"
-      clearLockAndRun "$pidfile"
+      info "Removing stale PID file"
+      clearLock "$pidfile"
     fi
   else
-    warn "Predecessor PID is corrupt - clearing lock and running"
-    clearLockAndRun "$pidfile"
+    warn "Predecessor PID is corrupt - clearing lock"
+    clearLock "$pidfile"
   fi
-}
-
-clearLockAndRun() {
-  local pidfile
-  pidfile=$1
-  clearLock "$pidfile"
-  main
 }
 
 clearLock() {
   local pidfile
   pidfile=$1
   info "Releasing PID file $pidfile"
-  kill -SIGTERM $pidfile 2>/dev/null
-  rm -f "$1"
+  rm -f "$pidfile"
 }
 
 checkRunning() {

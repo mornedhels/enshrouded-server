@@ -4,11 +4,10 @@
 
 main() {
   info "Force Enshrouded update"
-  rm -f $version_file_path
 
-  # Remove steamapp manifests to solve steamcmd update issues #119
-  debug "Removing $install_path/$steamapp_path"
-  rm -rf $install_path/$steamapp_path
+  # The updater removes the installed version and the steamapp manifests,
+  # but not before the player check passed and the server is stopped
+  touch "$force_update_file_path" || fatal "Unable to request force update: $force_update_file_path"
 
   supervisorctl start enshrouded-updater
 }
