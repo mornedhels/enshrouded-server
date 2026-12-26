@@ -42,6 +42,10 @@ RUN dpkg --add-architecture i386 \
     && apt autoremove --purge && apt clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
+# Install the player-query dependency at build time, not during bootstrap.
+RUN python3 -m pip install --no-cache-dir --break-system-packages python-a2s==1.4.2 \
+    && python3 -c "import a2s"
+
 # Install winetricks (unused)
 RUN curl -o /tmp/winetricks https://raw.githubusercontent.com/Winetricks/winetricks/master/src/winetricks \
     && chmod +x /tmp/winetricks && install -m 755 /tmp/winetricks /usr/local/bin/winetricks \
