@@ -29,10 +29,6 @@ initCrontab() {
   rm -f "$crontab"
 }
 
-prepareSteamA2sPythonLibrary() {
-  pip3 install python-a2s==1.4.2 --break-system-packages
-}
-
 bootstrapHook() {
   if [ -n "$BOOTSTRAP_HOOK" ]; then
     info "Running bootstrap hook: $BOOTSTRAP_HOOK"
