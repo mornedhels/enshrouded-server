@@ -1,4 +1,4 @@
-FROM steamcmd/steamcmd:ubuntu-26@sha256:765a6cd3f209612264340faf214779c3ce1ee49dd41a6b3672e80d4fbbe02782
+FROM steamcmd/steamcmd:ubuntu-26@sha256:5183fd7175d4f12daa1192c95afac9990a13cc7f1afa5cf02df2f18bf17e5df7
 LABEL maintainer="docker@mornedhels.de"
 
 # Install prerequisites
