@@ -11,7 +11,7 @@ update() {
     checkLock $pidfile
   fi
   trap shutdown SIGINT SIGTERM
-  if ! checkForUpdates; then
+  if ! checkForUpdates && [ ! -f "$force_update_file_path" ]; then
     if ! checkRunning "enshrouded-server"; then
       info "Enshrouded server is not running - starting"
       supervisorctl start enshrouded-server
@@ -34,6 +34,7 @@ doUpdate() {
   if checkRunning "enshrouded-server"; then
     supervisorctl stop enshrouded-server
   fi
+  prepareForceUpdate
   verifyCpuMhz
   if ! downloadEnshrouded || ! verifyInstalledBuild; then
     warn "Download or build verification of Enshrouded server failed - retry"
@@ -52,6 +53,19 @@ doUpdate() {
   updatePostHook
 
   clearLock "$pidfile"
+}
+
+# Remove steamapp manifests to solve steamcmd update issues #119
+prepareForceUpdate() {
+  if [ ! -f "$force_update_file_path" ]; then
+    return
+  fi
+
+  info "Force update requested - removing installed version and steamapp manifests"
+  debug "Removing $install_path/$steamapp_path"
+  rm -f -- "$version_file_path"
+  rm -rf -- "$install_path/$steamapp_path"
+  rm -f -- "$force_update_file_path"
 }
 
 # This works around the `Unable to determine CPU Frequency. Try defining CPU_MHZ.` steamcmd issue.
