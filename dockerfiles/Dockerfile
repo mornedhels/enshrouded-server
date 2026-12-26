@@ -15,7 +15,7 @@ RUN apt-get update \
     && apt autoremove --purge && apt clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# Install wine
+# Install wine (the trailing "-" excludes ipp-usb, an unused usb printer daemon pulled in as recommendation)
 ARG WINE_BRANCH=stable
 RUN dpkg --add-architecture i386 \
     && mkdir -pm755 /etc/apt/keyrings \
@@ -23,7 +23,7 @@ RUN dpkg --add-architecture i386 \
     && CODENAME=$(. /etc/os-release && echo "$VERSION_CODENAME") \
     && curl -fsSL "https://dl.winehq.org/wine-builds/ubuntu/dists/${CODENAME}/winehq-${CODENAME}.sources" \
        | sed 's/winehq-archive\.key/winehq-archive.asc/' > "/etc/apt/sources.list.d/winehq-${CODENAME}.sources" \
-    && apt update && DEBIAN_FRONTEND="noninteractive" apt -y --install-recommends install wine-${WINE_BRANCH} \
+    && apt update && DEBIAN_FRONTEND="noninteractive" apt -y --install-recommends install wine-${WINE_BRANCH} ipp-usb- \
     && ln -s /opt/wine-$WINE_BRANCH/bin/* /usr/local/bin/ \
     && apt autoremove --purge -y && apt clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
