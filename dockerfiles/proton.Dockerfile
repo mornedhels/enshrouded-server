@@ -30,6 +30,9 @@ RUN python3 -m pip install --no-cache-dir --break-system-packages --root /tmp/py
 FROM steamcmd/steamcmd:ubuntu-26@sha256:5183fd7175d4f12daa1192c95afac9990a13cc7f1afa5cf02df2f18bf17e5df7
 LABEL maintainer="docker@mornedhels.de"
 
+# Remove pebble (unused service manager of the ubuntu base image, its go stdlib causes CVE findings)
+RUN rm -f /usr/bin/pebble
+
 # Install dependencies
 RUN dpkg --add-architecture i386 \
     && apt-get update \
