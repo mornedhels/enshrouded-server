@@ -1,0 +1,4 @@
+# Only the files used by the dockerfiles are part of the build context
+*
+!scripts
+!supervisord.conf

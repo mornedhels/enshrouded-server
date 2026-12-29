@@ -47,16 +47,12 @@ RUN dpkg --add-architecture i386 \
 COPY --from=builder /tmp/python-a2s/usr/local /usr/local
 RUN python3 -c "import a2s"
 
-# Install winetricks (unused)
-RUN curl -o /tmp/winetricks https://raw.githubusercontent.com/Winetricks/winetricks/master/src/winetricks \
-    && chmod +x /tmp/winetricks && install -m 755 /tmp/winetricks /usr/local/bin/winetricks \
-    && rm -rf /tmp/*
-
-# MISC
+# MISC (the default rsyslog rules are removed, they duplicate all logs to /var/log/syslog without rotation)
 RUN mkdir -p /usr/local/etc /var/log/supervisor /var/run/enshrouded /usr/local/etc/supervisor/conf.d/ /opt/enshrouded /home/enshrouded/.steam \
     && groupadd -g "${PGID:-4711}" -o enshrouded \
     && useradd -g "${PGID:-4711}" -u "${PUID:-4711}" -o --create-home enshrouded \
     && sed -i '/imklog/s/^/#/' /etc/rsyslog.conf \
+    && rm -f /etc/rsyslog.d/50-default.conf \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 COPY ../supervisord.conf /etc/supervisor/supervisord.conf

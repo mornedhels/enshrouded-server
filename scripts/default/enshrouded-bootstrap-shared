@@ -120,18 +120,9 @@ updateServerTagsConfig() {
     return
   fi
 
-  local tags_config_file
-  tags_config_file=$(mktemp "${install_path}/enshrouded_server.json.XXXXXX") ||
-    fatal "Failed to create temporary server config for SERVER_TAGS"
-
-  if jq --argjson tags "$SERVER_TAGS" '.tags = $tags' \
-      "${install_path}/enshrouded_server.json" > "$tags_config_file" &&
-      mv "$tags_config_file" "${install_path}/enshrouded_server.json"; then
-    debug "Updated server tags"
-  else
-    rm -f "$tags_config_file"
+  debug "updating tags to $SERVER_TAGS"
+  updateServerConfig "SERVER_TAGS" --argjson tags "$SERVER_TAGS" '.tags = $tags' ||
     fatal "Failed to update SERVER_TAGS in enshrouded_server.json"
-  fi
 }
 
 updateUserGroupConfig() {
@@ -253,14 +244,6 @@ updateGameSettingsConfig() {
     fi
 
     debug "Updating game setting: $var_name -> $full_jq_path = $var_value (using $jq_arg_option)"
-
-    local temp_json_file
-    temp_json_file=$(mktemp)
-    if jq "$jq_arg_option" val "$var_value" "$full_jq_path = \$val" "${install_path}/enshrouded_server.json" > "$temp_json_file"; then
-      mv "$temp_json_file" "${install_path}/enshrouded_server.json"
-    else
-      warn "Failed to update $var_name in enshrouded_server.json. JQ command failed."
-      rm -f "$temp_json_file" # Clean up temp file on failure
-    fi
+    updateServerConfig "$var_name" "$jq_arg_option" val "$var_value" "$full_jq_path = \$val"
   done
 }

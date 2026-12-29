@@ -16,7 +16,6 @@ downloadEnshrouded() {
   debug "Downloading Enshrouded server"
 
   mkdir -p "$install_path/steamapps/compatdata/$steam_app_id"
-  export WINETRICKS="/usr/local/bin/winetricks"
   export STEAM_COMPAT_CLIENT_INSTALL_PATH="/home/enshrouded/.steam/steam"
   export STEAM_COMPAT_DATA_PATH="$install_path/steamapps/compatdata/$steam_app_id"
   export STEAM_DIR="/home/enshrouded/.steam/steam/"

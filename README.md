@@ -8,7 +8,7 @@
 [![GitHub](https://img.shields.io/badge/Repository-mornedhels/enshrouded--server-blue?logo=github)](https://github.com/mornedhels/enshrouded-server)
 
 Docker image for the game Enshrouded. The image is based on
-the [steamcmd](https://hub.docker.com/r/cm2network/steamcmd/) image and uses supervisor to handle startup, automatic
+the [steamcmd](https://hub.docker.com/r/steamcmd/steamcmd/) image and uses supervisor to handle startup, automatic
 updates and cleanup.
 
 ## Environment Variables
@@ -33,7 +33,7 @@ updates and cleanup.
 | `BACKUP_DIR`                                                                                                 |          | `./backups`         | string                | Folder for backups (relative and absolute paths are supported)                                                     |     |
 | `BACKUP_MAX_COUNT`                                                                                           |          | `0`                 | integer               | Number of backups to keep (0 means infinite)                                                                       |     |
 | `RESTART_CRON`                                                                                               |          |                     | string (cron format)  | Restart game server cron (eg. `0 3 * * *` restart server daily at 3)                                               |     |
-| `RESTART_CHECK_PLAYERS`                                                                                      |          | `false`             | boolean (true, false) | Skip restarts when players are connected or their status cannot be determined                                      |     |
+| `RESTART_CHECK_PLAYERS`                                                                                      |          | `true`              | boolean (true, false) | Skip restarts when players are connected or their status cannot be determined                                      |     |
 | `GAME_BRANCH`                                                                                                |          | `public`            | string                | Steam branch (eg. testing) of the Enshrouded server                                                                |     |
 | `STEAMCMD_ARGS`                                                                                              |          | `validate`          | string                | Additional steamcmd args for the updater                                                                           |     |
 | `SERVER_PASSWORD` ⚠️DEPRECATED                                                                               |          |                     | string                | ⚠️ DEPRECATED: The password for the server (Enshrouded ignores this value - use Server Roles instead)              |     |
@@ -49,9 +49,10 @@ are automatically mapped as described in the [difficulty guide](docs/SERVER_DIFF
 ### Additional Information
 
 * During the update process, the container temporarily requires more disk space (up to 2x the game size).
-* When `UPDATE_CHECK_PLAYERS` or `RESTART_CHECK_PLAYERS` is `true`, the corresponding operation requires a successful
-  empty-player check. Query failures (including timeouts or missing Python dependencies) log a warning and defer the
-  operation unless Supervisor explicitly confirms that the game process is stopped (`STOPPED`, `EXITED`, or `FATAL`).
+* When `UPDATE_CHECK_PLAYERS` or `RESTART_CHECK_PLAYERS` is `true` (the default for restarts), the corresponding
+  operation requires a successful empty-player check. Query failures (including timeouts or missing Python
+  dependencies) log a warning and defer the operation unless Supervisor explicitly confirms that the game process is
+  stopped (`STOPPED`, `EXITED`, or `FATAL`).
   This exception allows initial installation and stopped-server updates. Supervisor errors or transitional states
   do not count as a stopped server. Set the corresponding flag to `false` to disable player protection.
   If both deprecated variables `STEAM_API_PUBLIC_IP` and `STEAM_API_KEY` are set, the legacy behavior still enables
@@ -144,6 +145,7 @@ the environment variables `PUID` and `PGID`.
 docker run -d --name enshrouded \
   --hostname enshrouded \
   --restart=unless-stopped \
+  --stop-timeout 90 \
   -p 15637:15637/udp \
   -v ./game:/opt/enshrouded \
   -e SERVER_NAME="Enshrouded Server" \
