@@ -1,6 +1,8 @@
 FROM steamcmd/steamcmd:ubuntu-26@sha256:b45871b107fd4d444fc6cb5e2b328ab9fc9dd1e8d7aa36efdad5b96f267abdf6 AS builder
 
+# Update both values together, the checksum is listed as digest on the github release asset
 ARG GE_PROTON_VERSION="11-20"
+ARG GE_PROTON_SHA256="7a5212a5ef8329daebd726afa45db6281f8e9d7d7b1f9da17db3020f8c22bff1"
 
 # Install prerequisites
 RUN dpkg --add-architecture i386 \
@@ -15,7 +17,8 @@ RUN dpkg --add-architecture i386 \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 # install proton (without wine-mono and wine-gecko, the server uses neither .NET nor an embedded browser)
-RUN curl -sLOJ "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton${GE_PROTON_VERSION}/GE-Proton${GE_PROTON_VERSION}-x86_64.tar.gz" \
+RUN curl -fsSLO "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton${GE_PROTON_VERSION}/GE-Proton${GE_PROTON_VERSION}-x86_64.tar.gz" \
+    && echo "${GE_PROTON_SHA256}  GE-Proton${GE_PROTON_VERSION}-x86_64.tar.gz" | sha256sum -c - \
     && mkdir -p /tmp/proton \
     && tar -xzf GE-Proton*.tar.gz -C /tmp/proton --strip-components=1 \
     && rm GE-Proton*.* \
@@ -54,18 +57,14 @@ RUN dpkg --add-architecture i386 \
 COPY --from=builder /tmp/python-a2s/usr/local /usr/local
 RUN python3 -c "import a2s"
 
-# Install winetricks (unused)
-RUN curl -o /tmp/winetricks https://raw.githubusercontent.com/Winetricks/winetricks/master/src/winetricks \
-    && chmod +x /tmp/winetricks && install -m 755 /tmp/winetricks /usr/local/bin/winetricks \
-    && rm -rf /tmp/*
-
-# MISC
+# MISC (the default rsyslog rules are removed, they duplicate all logs to /var/log/syslog without rotation)
 RUN mkdir -p /usr/local/etc /var/log/supervisor /var/run/enshrouded /usr/local/etc/supervisor/conf.d/ /opt/enshrouded /home/enshrouded/.steam/sdk32 /home/enshrouded/.steam/sdk64 /home/enshrouded/.config/protonfixes /home/enshrouded/.cache/protonfixes \
     && groupadd -g "${PGID:-4711}" -o enshrouded \
     && useradd -g "${PGID:-4711}" -u "${PUID:-4711}" -o --create-home enshrouded \
     && ln -f /root/.steam/sdk32/steamclient.so /home/enshrouded/.steam/sdk32/steamclient.so \
     && ln -f /root/.steam/sdk64/steamclient.so /home/enshrouded/.steam/sdk64/steamclient.so \
     && sed -i '/imklog/s/^/#/' /etc/rsyslog.conf \
+    && rm -f /etc/rsyslog.d/50-default.conf \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 COPY --from=builder /tmp/proton /usr/local/bin

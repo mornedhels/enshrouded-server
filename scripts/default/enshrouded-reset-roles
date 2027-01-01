@@ -10,7 +10,7 @@ main() {
   updateServerConfig "userGroups" 'del(.userGroups)'
 
   info "Stop container for a clean start"
-  kill -INT $(cat /var/run/supervisord.pid)
+  supervisorctl shutdown
 }
 
 main
