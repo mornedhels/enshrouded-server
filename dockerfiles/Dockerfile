@@ -1,4 +1,4 @@
-FROM steamcmd/steamcmd:ubuntu-26@sha256:5183fd7175d4f12daa1192c95afac9990a13cc7f1afa5cf02df2f18bf17e5df7 AS builder
+FROM steamcmd/steamcmd:ubuntu-26@sha256:b45871b107fd4d444fc6cb5e2b328ab9fc9dd1e8d7aa36efdad5b96f267abdf6 AS builder
 
 # Install prerequisites
 RUN apt-get update \
@@ -11,7 +11,7 @@ RUN apt-get update \
 RUN python3 -m pip install --no-cache-dir --break-system-packages --root /tmp/python-a2s python-a2s==1.4.2
 
 
-FROM steamcmd/steamcmd:ubuntu-26@sha256:5183fd7175d4f12daa1192c95afac9990a13cc7f1afa5cf02df2f18bf17e5df7
+FROM steamcmd/steamcmd:ubuntu-26@sha256:b45871b107fd4d444fc6cb5e2b328ab9fc9dd1e8d7aa36efdad5b96f267abdf6
 LABEL maintainer="docker@mornedhels.de"
 
 # Remove pebble (unused service manager of the ubuntu base image, its go stdlib causes CVE findings)
